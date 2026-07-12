@@ -1,370 +1,407 @@
 <!DOCTYPE html>
-<html lang="th">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D OBJ Multiple Viewer with Cloud Background</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background-color: #1a1a1a;
-            font-family: sans-serif;
-        }
-        #canvas-container {
-            width: 100vw;
-            height: 100vh;
-        }
-    </style>
-    <div id="cameraButtons">
-    <button onclick="setCameraView('wide')">มุมกว้าง</button>
-    <button onclick="setCameraView('medium')">มุมกลาง</button>
-    <button onclick="setCameraView('close')">มุมใกล้</button>
-    </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/MTLLoader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/EXRLoader.js"></script>
+  <title>My CSS experiment</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    
-    <div id="canvas-container"></div>
+<audio id="bgm" autoplay loop hidden></audio>
 
-    <script>
-        const HDR_FOLDER_PATH = 'hdr/';
-        const DEFAULT_HDR_FILE = 'Day.exr'; 
-        
-        const MODEL_FOLDER_PATH = 'AllModels/';
-        
-        const FILE_LIST = [
-            'RealMain.obj',
-            'RealMain.mtl',
-            'RealMain1.obj',
-            'RealMain1.mtl'
-        ];
-        
-        const container = document.getElementById('canvas-container');
+<div id="Player-Box"></div>
+<div id="Bullet"></div>
+<div id="Big-Boss"></div>
+<div id="Bots"></div>
+<div id="scoreBoard">Score: 0</div>
 
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x1a1a1a);
+<div id="ui-controls">
+  <button class="ctrl" id="btn-up">▲</button><br>
+  <button class="ctrl" id="btn-left">◀</button>
+  <button class="ctrl" id="btn-down">▼</button>
+  <button class="ctrl" id="btn-right">▶</button><br>
+  <button class="ctrl shoot" id="btn-shoot">Z 🔫</button>
+</div>
 
-        const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 1.1, 5000);
-        camera.position.set(0, 5, 25);
+<style>
+  body { background: rgb(255, 255, 255); overflow: hidden; }
+  #Player-Box {
+    position: absolute;
+    background-image: url("Reimu%20Hakurei.png");
+    background-position-x: -0.8cm;
+    background-position-y: -0.6cm;
+    background-size: 45cm;
+    width: 70px;
+    height: 130px;
+    z-index: 3;
+  }
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(window.devicePixelRatio);
-        
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.0;
-        renderer.outputEncoding = THREE.sRGBEncoding;
-        container.appendChild(renderer.domElement);
+#Big-Boss { 
+  position: absolute; 
+  background-image: url("น้องบีตีกลอง.png"); 
+   background-size: 5cm; 
+   background-repeat: no-repeat; 
+   width: 200px; height: 200px; 
+   top: 100px; 
+   left: 500px; 
+   z-index: 2; 
+  }
 
-        const controls = new THREE.OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
-        
-        controls.autoRotate = true;
-        controls.autoRotateSpeed = 2.0; 
+  #Bullet, .enemyBullet { 
+    position: absolute; width: 30px; height: 30px; z-index: 2; 
+  }
+  .enemyBullet { 
+    background: radial-gradient(circle, red 40%, darkred 90%); border-radius: 50%;
+  }
+  #Bullet {
+    position: absolute;
+    background-image: url("Reimu%20Hakurei.png");
+    background-position-x: -0.4cm;
+    background-position-y: -7.1cm;
+    background-size: 30cm;
+    transform: rotate(-90deg);
+    width: 30px;
+    height: 30px;
+    visibility: hidden;
+    z-index: 2;
+  }
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 10.6);
-        scene.add(ambientLight);
+  #scoreBoard {
+    position: absolute;
+    top: 10px;
+    left: 1000px;
+    font-size: 24px;
+    font-weight: bold;
+    color: rgb(255, 0, 0);
+    background: rgba(0,0,0,0.5);
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
 
-        const dirLight1 = new THREE.DirectionalLight(0xffffff, 10.8);
-        dirLight1.position.set(5, 10, 7);
-        scene.add(dirLight1);
+  #ui-controls {
+    position: fixed;
+    bottom: 40px;
+    left: 40px;
+    text-align: center;
+    z-index: 999;
+  }
+  .ctrl {
+    background: rgba(0,0,0,0.7);
+    color: white;
+    font-size: 20px;
+    width: 60px;
+    height: 60px;
+    margin: 5px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .ctrl:active {
+    background: rgba(255, 0, 0, 0.8);
+  }
+  .shoot {
+    background: rgba(0, 100, 255, 0.7);
+  }
+</style>
+<script>
+let score = parseInt(localStorage.getItem("score")) || 0;
+let highScore = parseInt(localStorage.getItem("highScore")) || 0;
 
+const myBox = document.getElementById("Player-Box");
+const myBullet= document.getElementById("Bullet");
+const boxBoss= document.getElementById("Big-Boss");
+const scoreBoard = document.getElementById("scoreBoard");
 
-        const modelGroup = new THREE.Group();
-        scene.add(modelGroup);
+let X = 700, Y = 600;
+let bgX = -0.8, bgY = -0.6;
+let shooting = false, shootInterval;
+let bossDir = 3;
+let bossSpeed = 1;
+let spinAngle = 0;
+let count = 0;
+const step = -2.21;
+const maxSteps = 8;
+let spinSpeed = 15;
+let isBossShooting = false;
+let gameOver = false;
+const moveAmount = 5;
+const keysPressed = {};
 
-        let globalModelSize = 10;
+const limit = {
+  minX: 0,
+  minY: 0,
+  maxX: window.innerWidth - myBox.offsetWidth,
+  maxY: window.innerHeight - myBox.offsetHeight
+};
 
-        // ==========================================
-        // [ระบบก้อนเมฆพื้นหลัง]
-        // ==========================================
-        const cloudsArray = [];
-        const textureLoader = new THREE.TextureLoader();
-        const cloudTexture = textureLoader.load('cloud.png');
-        cloudTexture.magFilter = THREE.LinearFilter;
-        cloudTexture.minFilter = THREE.LinearFilter;
+scoreBoard.textContent = `Score: ${score} | High: ${highScore}`;
 
-        function createSingleCloudMesh(segments, radius) {
-            const group = new THREE.Group();
-            
-            const cloudMat = new THREE.MeshBasicMaterial({
-                map: cloudTexture,
-                transparent: true,
-                opacity: 0.2,
-                depthWrite: false,
-                side: THREE.DoubleSide
-            });
-            
-            const geo = new THREE.SphereGeometry(radius, 2, 8);
+function saveScore() {
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem("highScore", highScore);
+  }
+}
 
-            for (let i = 0; i < segments; i++) {
-                const mesh = new THREE.Mesh(geo, cloudMat);
-                mesh.position.set(
-                    (Math.random() - 0.5) * radius * 20.5,
-                    (Math.random() - 0.5) * radius * 0,
-                    (Math.random() - 0.5) * radius * 20.5
-                );
-                const s = 3.5 + Math.random() * 3.5;
-                mesh.scale.set(s, s, s);
-                
-                mesh.rotation.set(
-                    Math.random() * Math.PI,
-                    Math.random() * Math.PI,
-                    Math.random() * Math.PI
-                );
+function showGameOver() {
+  gameOver = true;
+  document.querySelectorAll(".enemyBullet").forEach(b => b.remove());
+  clearInterval(shootInterval);
 
-                group.add(mesh);
-            }
-            return group;
+  const overlay = document.createElement("div");
+  overlay.id = "gameOverScreen";
+  overlay.innerHTML = `
+    <div class="game-over-box">
+      <h1>กาก</h1>
+      <button id="resetBtn">เล่นใหม่</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  document.getElementById("resetBtn").onclick = () => resetGame();
+}
+
+function resetGame() {
+  document.getElementById("gameOverScreen").remove();
+  score = 0;
+  saveScore();
+  scoreBoard.textContent = `Score: ${score} | High: ${highScore}`;
+  myBox.style.top = "600px";
+  myBox.style.left = "700px";
+  X = 700; 
+  Y = 600;
+  gameOver = false;
+
+  updatePosition();
+  moveBoss();
+}
+function updatePosition() {
+    if (gameOver) return;
+
+  myBox.style.backgroundPositionY = bgY + "cm";
+
+  if (keysPressed["KeyW"]) Y -= moveAmount, bgY = -0.6;
+  if (keysPressed["KeyS"]) Y += moveAmount, bgY = -0.6;
+  if (keysPressed["KeyA"]) X -= moveAmount, bgY = -4;
+  if (keysPressed["KeyD"]) X += moveAmount, bgY = -7.3;
+
+  X = Math.max(limit.minX, Math.min(limit.maxX, X));
+  Y = Math.max(limit.minY, Math.min(limit.maxY, Y));
+
+  myBox.style.top = Y + "px";
+  myBox.style.left = X + "px";
+  requestAnimationFrame(updatePosition);
+}
+
+function fireBullet() {
+  if (gameOver) return;
+  const bullet = myBullet.cloneNode(true);
+   bullet.style.visibility = "visible";
+
+  bullet.style.display = "block";
+  bullet.style.left = (X + myBox.offsetWidth / 2 - bullet.offsetWidth / 2) + "px";
+  bullet.style.top = (Y - bullet.offsetHeight) + "px";
+  document.body.appendChild(bullet);
+
+  function moveBullet() {
+    let top = parseInt(bullet.style.top);
+    top -= 10;
+    bullet.style.top = top + "px";
+
+    const bossRect = boxBoss.getBoundingClientRect();
+    const bulletRect = bullet.getBoundingClientRect();
+
+    if (
+      bulletRect.left < bossRect.right &&
+      bulletRect.right > bossRect.left &&
+      bulletRect.top < bossRect.bottom &&
+      bulletRect.bottom > bossRect.top
+    ) {
+      bullet.remove();
+      score++;
+      saveScore();
+      scoreBoard.textContent = `Score: ${score} | High: ${highScore}`;
+      return;
+    }
+
+    if (top < 0) bullet.remove();
+    else requestAnimationFrame(moveBullet);
+  }
+
+  moveBullet();
+}
+
+function animateBackgroundX() {
+  myBox.style.backgroundPositionX = bgX + "cm";
+  count++;
+  if (count >= maxSteps) {
+    bgX = -0.8;
+    count = 0;
+  } else {
+    bgX += step;
+  }
+  setTimeout(animateBackgroundX, 100);
+}
+
+function moveBoss() {
+  if (gameOver) return;
+  if (!isBossShooting) {
+    let bossX = parseInt(boxBoss.style.left || 500);
+    bossX += bossDir * bossSpeed;
+    if (bossX <= 0 || bossX >= window.innerWidth - boxBoss.offsetWidth) {
+      bossDir *= -1;
+    }
+    boxBoss.style.left = bossX + "px";
+  }
+  requestAnimationFrame(moveBoss);
+}
+
+function bossFireBulletHell() {
+  if (gameOver) return;
+  isBossShooting = true;
+
+  const bossRect = boxBoss.getBoundingClientRect();
+  const bulletCount = 12;
+  const centerX = bossRect.left + bossRect.width / 2;
+  const centerY = bossRect.top + bossRect.height / 2;
+  const speed = 2;
+  let bulletsFinished = 0;
+
+  for (let i = 0; i < bulletCount; i++) {
+    const angle = (i / bulletCount) * 2 * Math.PI;
+    const enemyBullet = document.createElement("div");
+    enemyBullet.classList.add("enemyBullet");
+    enemyBullet.style.left = centerX + "px";
+    enemyBullet.style.top = centerY + "px";
+    document.body.appendChild(enemyBullet);
+
+    function moveBulletHell() {
+      if (gameOver) { enemyBullet.remove(); return; }
+      const top = parseFloat(enemyBullet.style.top);
+      const left = parseFloat(enemyBullet.style.left);
+      enemyBullet.style.top = top + Math.sin(angle) * speed + "px";
+      enemyBullet.style.left = left + Math.cos(angle) * speed + "px";
+
+      const playerRect = myBox.getBoundingClientRect();
+      const bulletRect = enemyBullet.getBoundingClientRect();
+
+      if (
+        bulletRect.left < playerRect.right &&
+        bulletRect.right > playerRect.left &&
+        bulletRect.top < playerRect.bottom &&
+        bulletRect.bottom > playerRect.top
+      ) {
+        enemyBullet.remove();
+        showGameOver();
+        return;
+      }
+
+      if (
+        top < -50 || top > window.innerHeight + 50 ||
+        left < -50 || left > window.innerWidth + 50
+      ) {
+        enemyBullet.remove();
+        bulletsFinished++;
+        if (bulletsFinished >= bulletCount) {
+          isBossShooting = false;
         }
+      } else {
+        requestAnimationFrame(moveBulletHell);
+      }
+    }
+    moveBulletHell();
+  }
+}
+setInterval(bossFireBulletHell, 900);
 
-        function spawnCloud(x, y, z) {
-            const cloudGroup = new THREE.Group();
+function bossFireSpin() {
+  if (gameOver) return;
+  isBossShooting = true;
 
-            const layer1 = createSingleCloudMesh(10, 3);
-            const layer2 = createSingleCloudMesh(10, 4);
-            layer2.position.set(0, 1, 0);
+  const bossRect = boxBoss.getBoundingClientRect();
+  const centerX = bossRect.left + bossRect.width / 2;
+  const centerY = bossRect.top + bossRect.height / 2;
+  const speed = 5;
+  const angle = spinAngle * (Math.PI / 180);
+  const enemyBullet = document.createElement("div");
+  enemyBullet.classList.add("enemyBullet");
+  enemyBullet.style.left = centerX + "px";
+  enemyBullet.style.top = centerY + "px";
+  document.body.appendChild(enemyBullet);
 
-            cloudGroup.add(layer1);
-            cloudGroup.add(layer2);
+  function moveSpinBullet() {
+    if (gameOver) { enemyBullet.remove(); return; }
+    let top = parseFloat(enemyBullet.style.top);
+    let left = parseFloat(enemyBullet.style.left);
+    enemyBullet.style.top = top + Math.sin(angle) * speed + "px";
+    enemyBullet.style.left = left + Math.cos(angle) * speed + "px";
 
-            cloudGroup.position.set(x, -48, z);
+    const playerRect = myBox.getBoundingClientRect();
+    const bulletRect = enemyBullet.getBoundingClientRect();
 
-            // เพิ่มความเร็ว
-            cloudGroup.userData.speed = 0.05 + Math.random() * 0.08;
+    if (
+      bulletRect.left < playerRect.right &&
+      bulletRect.right > playerRect.left &&
+      bulletRect.top < playerRect.bottom &&
+      bulletRect.bottom > playerRect.top
+    ) {
+      enemyBullet.remove();
+      showGameOver();
+      return;
+    }
 
-            scene.add(cloudGroup);
-            cloudsArray.push(cloudGroup);
-        }
+    if (top < -50 || top > window.innerHeight + 50 ||
+        left < -50 || left > window.innerWidth + 50) {
+      enemyBullet.remove();
+      isBossShooting = false;
+    } else {
+      requestAnimationFrame(moveSpinBullet);
+    }
+  }
+  moveSpinBullet();
+  spinAngle += spinSpeed;
+  if (spinAngle >= 360) spinAngle -= 360;
+}
 
-        const numberOfClouds = 200;
-        for (let i = 0; i < numberOfClouds; i++) {
-            const x = (Math.random() - 0.5) * 1000;  
-            const y = (Math.random() - 0.5) * 1;  
-            const z = (Math.random() - 0.5) * 1000;  
-            
-            spawnCloud(x, y, z);
-        }
-        // ==========================================
+document.addEventListener("keydown", (event) => {
+  keysPressed[event.code] = true;
+  if (event.code === "KeyZ" && !shooting && !gameOver) {
+    shooting = true;
+    fireBullet();
+    shootInterval = setInterval(fireBullet, 100);
+  }
+});
+document.addEventListener("keyup", (event) => {
+  keysPressed[event.code] = false;
+  if (event.code === "KeyZ") {
+    shooting = false;
+    clearInterval(shootInterval);
+  }
+});
 
-        function getDefaultMaterial() {
-            return new THREE.MeshStandardMaterial({
-                color: 0xcccccc,
-                roughness: 0.15,
-                metalness: 0.4,
-                side: THREE.DoubleSide
-            });
-        }
+document.getElementById("btn-up").onmousedown = () => keysPressed["KeyW"] = true;
+document.getElementById("btn-down").onmousedown = () => keysPressed["KeyS"] = true;
+document.getElementById("btn-left").onmousedown = () => keysPressed["KeyA"] = true;
+document.getElementById("btn-right").onmousedown = () => keysPressed["KeyD"] = true;
+document.getElementById("btn-shoot").onmousedown = () => {
+  if (!shooting && !gameOver) {
+    shooting = true;
+    fireBullet();
+    shootInterval = setInterval(fireBullet, 100);
+  }
+};
+document.querySelectorAll(".ctrl").forEach(btn => {
+  btn.onmouseup = btn.ontouchend = () => {
+    keysPressed["KeyW"] = false;
+    keysPressed["KeyS"] = false;
+    keysPressed["KeyA"] = false;
+    keysPressed["KeyD"] = false;
+    shooting = false;
+    clearInterval(shootInterval);
+  };
+});
 
-        function finalizeSceneConfiguration() {
-            if (modelGroup.children.length === 0) return;
-
-            modelGroup.position.set(0, 0, 0);
-
-            const box = new THREE.Box3().setFromObject(modelGroup);
-            const center = box.getCenter(new THREE.Vector3());
-            const size = box.getSize(new THREE.Vector3());
-
-            modelGroup.position.sub(center);
-
-            globalModelSize = Math.max(size.x, size.y, size.z);
-            
-            camera.position.set(0, globalModelSize * 0.5, globalModelSize * 1.5);
-            controls.maxDistance = globalModelSize * 10;
-            controls.target.set(0, 0, 0);
-            controls.update();
-        }
-        window.addEventListener("keydown", (event) => {
-
-            if (event.code === "KeyW") {
-
-                console.log(
-        `camera.position.set(${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)});
-        controls.target.set(${controls.target.x.toFixed(2)}, ${controls.target.y.toFixed(2)}, ${controls.target.z.toFixed(2)});
-        controls.update();`
-                );
-
-            }
-
-        });
-        function setCameraView(type){
-
-            switch(type){
-
-                case "wide":
-                    camera.position.set(822.15, 231.45, 186.47);
-                    controls.target.set(-0.20, -6.07, 42.83);
-                    controls.autoRotate = true;
-                    controls.autoRotateSpeed = 3; 
-
-                    break;
-
-                case "medium":
-                     camera.position.set(-72.74, -23.64, 31.03);
-                    controls.target.set(-53.87, -23.07, 30.72);
-                    controls.autoRotate = false;
-                    camera.fov = 30;
-
-                    break;
-
-                case "close":
-                    camera.position.set(31.89, -21.59, 14.63);
-                    controls.target.set(4.85, -19.46, 30.71);
-                    controls.autoRotate = true;
-                    controls.autoRotateSpeed = 0.2; 
-                    camera.fov = 20;
-                    break;
-            }
-             
-            controls.update();
-            camera.updateProjectionMatrix();
-        }
-        async function loadModelsFromSeverFolder() {
-            try {
-                while(modelGroup.children.length > 0){
-                    modelGroup.remove(modelGroup.children[0]);
-                }
-
-                let objCount = 0;
-                const loadingManager = new THREE.LoadingManager();
-                
-                loadingManager.setURLModifier((url) => {
-                    const fileName = url.split('/').pop().split('?')[0]; 
-                    const fileNameLower = fileName.toLowerCase();
-
-                    const match = FILE_LIST.find(f => f.toLowerCase() === fileNameLower);
-                    if (match) {
-                        return MODEL_FOLDER_PATH + match;
-                    }
-
-                    if (fileNameLower.endsWith('.png') || fileNameLower.endsWith('.jpg') || fileNameLower.endsWith('.jpeg')) {
-                        return MODEL_FOLDER_PATH + fileName;
-                    }
-
-                    return url;
-                });
-
-                const objFiles = FILE_LIST.filter(name => name.toLowerCase().endsWith('.obj'));
-                const mtlFiles = FILE_LIST.filter(name => name.toLowerCase().endsWith('.mtl'));
-
-                const objLoader = new THREE.OBJLoader(loadingManager);
-                const mtlLoader = new THREE.MTLLoader(loadingManager);
-                mtlLoader.setPath(MODEL_FOLDER_PATH); 
-
-                for (const objFileName of objFiles) {
-                    objCount++;
-                    let materialsLoaded = false;
-                    
-                    const expectedMtlName = objFileName.replace(/\.obj$/i, '.mtl').toLowerCase();
-                    const hasMtl = mtlFiles.some(f => f.toLowerCase() === expectedMtlName);
-
-                    if (hasMtl) {
-                        try {
-                            const materials = await new Promise((resolve, reject) => {
-                                mtlLoader.load(objFileName.replace(/\.obj$/i, '.mtl'), resolve, null, reject);
-                            });
-                            materials.preload();
-                            objLoader.setMaterials(materials);
-                            materialsLoaded = true;
-                        } catch (e) {
-                            console.warn(`ไม่สามารถโหลดแมททีเรียล ${expectedMtlName} ได้:`, e);
-                        }
-                    } else {
-                        objLoader.setMaterials(null);
-                    }
-
-                    const obj = await new Promise((resolve, reject) => {
-                        objLoader.load(MODEL_FOLDER_PATH + objFileName, resolve, null, reject);
-                    });
-
-                    obj.traverse(function(child) {
-                        if (child.isMesh) {
-                            const materials = Array.isArray(child.material) ? child.material : [child.material];
-                            let hasValidTexture = false;
-
-                            materials.forEach((mat) => {
-                                if (materialsLoaded && mat && (mat.map || mat.name)) {
-                                    hasValidTexture = true;
-                                    mat.side = THREE.DoubleSide;
-                                }
-                            });
-
-                            if (!hasValidTexture) {
-                                child.material = getDefaultMaterial();
-                            }
-                        }
-                    });
-
-                    modelGroup.add(obj);
-                }
-
-                if (objCount > 0) {
-                    finalizeSceneConfiguration();
-                }
-
-            } catch (err) {
-                console.error(err);
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', loadModelsFromSeverFolder);
-        
-        function loadEnvironmentFromFolder(fileName) {
-            if (!fileName) return;
-            const fileUrl = HDR_FOLDER_PATH + fileName;
-            const fileExtension = fileName.split('.').pop().toLowerCase();
-            const pmremGenerator = new THREE.PMREMGenerator(renderer);
-            pmremGenerator.compileEquirectangularShader();
-            
-            let loader = (fileExtension === 'exr') ? new THREE.EXRLoader() : new THREE.RGBELoader();
-            loader.load(fileUrl, function (texture) {
-                const envMap = pmremGenerator.fromEquirectangular(texture).texture;
-                scene.background = envMap;
-                scene.environment = envMap;
-                texture.dispose();
-                ambientLight.intensity = 0.1;
-                dirLight1.intensity = 0.3;
-            }, null, function(err){ console.error(err); });
-        }
-
-        loadEnvironmentFromFolder(DEFAULT_HDR_FILE);
-
-        const clock = new THREE.Clock();
-        
-        function animate() {
-            requestAnimationFrame(animate);
-            
-            const elapsedTime = clock.getElapsedTime();
-
-            cloudsArray.forEach((cloud) => {
-
-                cloud.position.x += cloud.userData.speed;
-
-                // ถ้าหลุดฉากให้กลับไปอีกฝั่ง
-                if (cloud.position.x > 500) {
-                    cloud.position.x = -500;
-                }
-
-            });
-            controls.update();
-            renderer.render(scene, camera);
-        }
-        animate();
-
-        window.addEventListener('resize', function() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-          
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-    </script>
+updatePosition();
+moveBoss();
+animateBackgroundX()
+</script>
 </body>
 </html>
